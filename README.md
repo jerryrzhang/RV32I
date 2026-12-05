@@ -8,24 +8,10 @@ WIP single-cycle RISC-V (RV32I) core.
 |---|---|
 | Board | Digilent Basys 3 (Artix-7 XC7A35T) |
 | Clock | 100 MHz |
-| Fmax (est.) | <!-- from `make bit`: TIMING line / timing_summary.rpt --> |
-| Resources | <!-- LUTs / FFs / BRAM from util.rpt --> |
+| Fmax (est.) |  |
+| Resources |  |
 | Verification | Verilator + cocotb |
 
-## Block diagram
-
-```mermaid
-flowchart LR
-    a[Input] --> b[Block] --> c[Output]
-```
-
-## How it works
-
-<!-- TODO: the core idea, in your own words. -->
-
-## Design decisions
-
-<!-- TODO: one short paragraph or bullet per trade-off. Interviewers read this section most closely. -->
 
 ## Verification
 
@@ -65,7 +51,3 @@ scripts/      Vivado non-project build script
 tb/           cocotb tests
 docs/         diagrams, notes, plots
 ```
-
-## Limitations and roadmap
-
-- [ ] <!-- TODO -->
