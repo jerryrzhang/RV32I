@@ -22,7 +22,7 @@
 
 module Data_Memory(
         input clk,
-        input [31:0] A, // 1 address
+        input [5:0] A, // 1 address
         output [31:0] RD, // 1 outputs for read
         input [31:0] WD, // 1 input for write
         input WEN // write enable
@@ -30,10 +30,10 @@ module Data_Memory(
     
     reg [31:0] mem [63:0]; // 32 size 64 words
     
-    assign RD = mem[A[7:2]]; // combinationally pull data from address
+    assign RD = mem[A[5:0]]; // combinationally pull data from address
     
     always @(posedge clk) begin
-        if (WEN) mem[A[7:2]] <= WD;
+        if (WEN) mem[A[5:0]] <= WD;
     end
 
 endmodule

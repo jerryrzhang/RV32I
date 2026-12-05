@@ -22,7 +22,8 @@
 
 module datapath(
         input clk, rst, 
-        input RegWrite, ALUSrc, ResultSrc, MemWrite, PCSrc,
+        input RegWrite, ALUSrc, MemWrite, PCSrc,
+        input [1:0] ResultSrc,
         input [2:0] ImmSrc, ALUControl,
         output zero,
         output [31:0] instr
@@ -92,7 +93,7 @@ module datapath(
     
     Data_Memory dmem (
         .clk(clk),
-        .A(alu_result),
+        .A(alu_result[7:2]),
         .WEN(MemWrite), //external control signal
         .WD(read2),
         .RD(read_dmem)
