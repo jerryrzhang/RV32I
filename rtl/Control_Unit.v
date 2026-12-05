@@ -23,11 +23,12 @@
 module Control_Unit(
         input [31:0] instr,
         input zero,
-        output PCSrc, ResultSrc, MemWrite, ALUSrc, RegWrite,
+        output PCSrc, MemWrite, ALUSrc, RegWrite,
+        output [1:0] ResultSrc,
         output [2:0] ImmSrc, ALUControl
     );
     
-    wire branch;
+    wire branch, jump;
     wire [1:0] ALUOp;
     
     Main_Decoder md (
@@ -37,11 +38,12 @@ module Control_Unit(
         .ALUSrc(ALUSrc),
         .RegWrite(RegWrite),
         .Branch(branch),
+        .Jump(jump),
         .ImmSrc(ImmSrc),
         .ALUOp(ALUOp)
     );
     
-    assign PCSrc = zero & branch;
+    assign PCSrc = (zero & branch) | jump;
     
     ALU_Decoder ad (
         .ALUOp(ALUOp),

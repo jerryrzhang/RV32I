@@ -1,0 +1,14 @@
+[project]
+name = "tb"
+version = "0.1.0"
+description = "cocotb testbench"
+requires-python = ">=3.14"
+dependencies = ["cocotb"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+# uv's own Python builds fail to load inside the Verilator simulator on Fedora
+# ("cannot enable executable stack"); use the system Python instead.
+python-preference = "only-system"

@@ -1,7 +1,35 @@
-RV32I.cache/
-RV32I.hw/
-RV32I.sim/
-RV32I.ip_user_files/
-RV32I.gen/
+# All build output (Vivado, Verilator, cocotb)
+build/
+
+# Vivado, if run outside build/
+.Xil/
 *.jou
 *.log
+*.str
+*.cache/
+*.runs/
+*.gen/
+*.hw/
+*.ip_user_files/
+*.sim/
+
+# Verilator / cocotb defaults
+obj_dir/
+sim_build/
+results.xml
+
+# Waveforms
+*.vcd
+*.fst
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+*.egg-info/
+dist/
+
+# Editors
+*.swp
+*.swo

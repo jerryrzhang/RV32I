@@ -22,13 +22,13 @@
 
 module Main_Decoder(
     input [6:0] op,
-    output reg ResultSrc, MemWrite, ALUSrc, RegWrite, Branch,
+    output reg MemWrite, ALUSrc, RegWrite, Branch, Jump,
     output reg [2:0] ImmSrc,
-    output reg [1:0] ALUOp
+    output reg [1:0] ALUOp, ResultSrc
     );
     
     always @(*) begin
-        ResultSrc = 0; MemWrite = 0; ALUSrc = 0; RegWrite = 0; Branch = 0; ImmSrc = 3'd0; ALUOp = 2'd0;
+        ResultSrc = 0; MemWrite = 0; ALUSrc = 0; RegWrite = 0; Branch = 0; ImmSrc = 3'd0; ALUOp = 2'd0; Jump = 0;
         case(op)
             7'b0110011: begin //R Type  
                 RegWrite = 1;
@@ -44,7 +44,7 @@ module Main_Decoder(
                 ImmSrc = 3'b000;
                 RegWrite = 1;
                 ALUSrc = 1;
-                ResultSrc = 1;
+                ResultSrc = 2'd01;
             end
             7'b0100011: begin //Store Word
                 ImmSrc = 3'b001;
@@ -55,6 +55,11 @@ module Main_Decoder(
                 ImmSrc = 3'b010;
                 Branch = 1;
                 ALUOp = 2'b01;
+            end
+            7'b1101111: begin //Jump and Link
+                ImmSrc = 3'b100;
+                ResultSrc = 2'b10;
+                Jump = 1;
             end
         endcase
     end
