@@ -99,7 +99,7 @@ module datapath(
         .RD(read_dmem)
     );
     
-    assign rf_write = (ResultSrc == 2'b1x) ? (ResultSrc == 2'b01 ? read_dmem : alu_result) : pc_plus4; // mux with external control signal
+    assign rf_write = (ResultSrc == 2'b1x) ? pc_plus4 : (ResultSrc == 2'b01 ? read_dmem : alu_result); // mux with external control signal
     
     
     

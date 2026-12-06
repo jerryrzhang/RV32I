@@ -44,8 +44,10 @@ module ALU_Decoder(
                     3'b100: ALUControl = 3'b100;
                     3'b110: ALUControl = 3'b011;
                     3'b111: ALUControl = 3'b010;
+                    default: ALUControl = 3'b000; // linting
                 endcase
             end
+            default: ALUControl = 3'b000; // linting
         endcase
         
     end

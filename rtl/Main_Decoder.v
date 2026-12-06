@@ -61,6 +61,7 @@ module Main_Decoder(
                 ResultSrc = 2'b10;
                 Jump = 1;
             end
+            default: ResultSrc = 0;
         endcase
     end
     
