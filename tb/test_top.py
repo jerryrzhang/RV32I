@@ -9,7 +9,7 @@ from cocotb.triggers import ClockCycles, FallingEdge
 from cocotb_tools.runner import get_runner
 
 from unicorn import Uc, UC_ARCH_RISCV, UC_MODE_RISCV32
-from unicorn.riscv_const import UC_RISCV_REG_X0, UC_RISCV_REG_X1
+from unicorn.riscv_const import UC_RISCV_REG_X0
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,21 +50,20 @@ async def trace(dut, cycles):
 @cocotb.test()
 async def load_instruction(dut):
     await reset(dut)
-
+    steps = 100
     dut._log.info(dut.dp.imem.RAM[0])
 
-    await trace(dut, 6)
-    x0 = dut.dp.rfile.registers[0].value.to_signed()
-    assert x0 == 0
-    x1 = dut.dp.rfile.registers[1].value.to_signed()
-    x2 = dut.dp.rfile.registers[2].value.to_signed()
-    x3 = dut.dp.rfile.registers[3].value.to_signed()
-    assert x1 == 7
-    assert x2 == 3
-    assert x3 == 4
+    prog = os.environ["PROG"]
 
+    c_bytes = (BUILD_DIR / prog / 'imem.bin').read_bytes()
+    mu = Uc(UC_ARCH_RISCV, UC_MODE_RISCV32)
+    mu.mem_map(0x0, 0x2000)
+    mu.mem_write(0x0, c_bytes)
+    mu.emu_start(0x0, 0xFFFFFFFF, count = steps)
+    await trace(dut, steps)
 
-
+    for i in range(32):
+        assert dut.dp.rfile.registers[i].value.to_unsigned() == (mu.reg_read(UC_RISCV_REG_X0 + i))
 
 # pytest entry point: builds the RTL with Verilator, then runs the cocotb tests above.
 @pytest.mark.parametrize('prog', PROGRAMS)
@@ -72,6 +71,8 @@ def test_top_runner(prog):
     # prog is the name of the file
     os.makedirs(BUILD_DIR / prog, exist_ok=True)
     shutil.copy(ROOT / 'build' / 'sw' / (prog + '.mem'), BUILD_DIR / prog / 'imem.mem')
+    shutil.copy(ROOT / 'build' / 'sw' / (prog + '.bin'), BUILD_DIR / prog / 'imem.bin')
+
     waves = os.getenv("WAVES") == "1"
     runner = get_runner("verilator")
     runner.build(
@@ -82,7 +83,7 @@ def test_top_runner(prog):
         waves=waves,
         always=True,    
     )
-    runner.test(hdl_toplevel=TOP, test_module=Path(__file__).stem, waves=waves, test_dir= BUILD_DIR / prog)
+    runner.test(hdl_toplevel=TOP, test_module=Path(__file__).stem, waves=waves, test_dir= BUILD_DIR / prog, extra_env={"PROG":prog})
 
 
 # if __name__ == "__main__":
