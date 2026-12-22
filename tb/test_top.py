@@ -46,6 +46,9 @@ async def trace(dut, cycles):
             f"{dut.dp.rfile.registers[0].value.to_unsigned()}, {dut.dp.rfile.registers[1].value.to_unsigned()}, {dut.dp.rfile.registers[2].value.to_unsigned()}, {dut.dp.rfile.registers[3].value.to_unsigned()}"
         )
 
+async def run(dut, cycles):
+    for _ in range(cycles):
+        await FallingEdge(dut.clk)
 
 # cocotb test names must not start with "test_", or pytest will try to run them too.
 @cocotb.test()
@@ -61,10 +64,16 @@ async def load_instruction(dut):
     mu.mem_map(0x0, 0x2000)
     mu.mem_write(0x0, c_bytes)
     mu.emu_start(0x0, 0xFFFFFFFF, count = steps)
-    await trace(dut, steps)
+    await run(dut, steps)
 
+    mismatches = []
     for i in range(32):
-        assert dut.dp.rfile.registers[i].value.to_unsigned() == (mu.reg_read(UC_RISCV_REG_X0 + i))
+        cpu = dut.dp.rfile.registers[i].value.to_unsigned()
+        ref = mu.reg_read(UC_RISCV_REG_X0 + i)
+        if cpu != ref:
+            mismatches.append(f"x{i}: cpu={cpu:08x} ref={ref:08x}")
+
+    assert not mismatches, f"{prog}: {len(mismatches)} register(s) differ\n" + "\n".join(mismatches)
 
 # pytest entry point: builds the RTL with Verilator, then runs the cocotb tests above.
 @pytest.mark.parametrize('prog', PROGRAMS)
