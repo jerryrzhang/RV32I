@@ -34,7 +34,7 @@ async def trace(dut, cycles):
     dp = dut.dp
     for _ in range(cycles):
         await FallingEdge(dut.clk)
-        instr = dp.instr.value.to_unsigned()
+        instr = dp.instrF.value.to_unsigned()
         rd = (instr >> 7) & 0x1F  # rd field, instr[11:7]
         dut._log.info(
             f"pc={dp.pc.value.to_unsigned():08x} "
@@ -42,7 +42,8 @@ async def trace(dut, cycles):
             f"RegWrite={dut.RegWrite.value} ALUSrc={dut.ALUSrc.value} "
             f"ResultSrc={dut.ResultSrc.value} "
             f"alu={dp.alu_result.value.to_unsigned():08x} "
-            f"wb=x{rd}<-{dp.rf_write.value.to_unsigned():08x}"
+            f"wb=x{rd}<-{dp.rfWrite.value.to_unsigned():08x}"
+            f"{dut.dp.rfile.registers[0].value.to_unsigned()}, {dut.dp.rfile.registers[1].value.to_unsigned()}, {dut.dp.rfile.registers[2].value.to_unsigned()}, {dut.dp.rfile.registers[3].value.to_unsigned()}"
         )
 
 

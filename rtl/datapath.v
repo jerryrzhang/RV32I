@@ -22,55 +22,134 @@
 
 module datapath(
         input clk, rst, 
-        input RegWrite, ALUSrc, MemWrite, PCSrc,
+        input RegWrite, ALUSrc, MemWrite, 
         input [1:0] ResultSrc,
         input [2:0] ImmSrc, ALUControl,
-        output zero,
-        output [31:0] instr
+        input branch, jump,
+        output reg [31:0] instrD
     );
+
+    wire zero;
+
+    wire PCSrc;
+
+    reg [31:0] pcD;
+    reg [31:0] pcNextD;
+    reg [31:0] instrF;
+
+    reg RegWriteE, ALUSrcE, MemWriteE, PCSrcE, jumpE, branchE;
+    reg [4:0] ReadAddressE;
+    reg [31:0] pcE, immediateE, pcNextE;
+    reg [1:0] ResultSrcE;
+    reg [2:0] ALUControlE;
+
+    reg [31:0] WriteDataM;
+    reg [31:0] alu_resultM;
+    reg [4:0] ReadAddressM;
+    reg [31:0] pcNextM;
+    reg RegWriteM, MemWriteM;
+    reg [1:0] ResultSrcM;
+
+    reg RegWriteW;
+    reg [1:0] ResultSrcW;
+    reg [31:0] alu_resultW, read_dmemW, pcNextW;
+    reg [4:0] ReadAddressW; //its write address idk why hh calls it read address
+
+    // Register layers
     
-    wire [31:0] pc, pc_next, pc_plus4, pc_plus_imm;
+    always @(posedge clk) begin
+
+        // Fetch/Decode
+        instrD <= instrF;
+        pcD <= pc;
+        pcNextD <= pcPlus4; //temporary
+
+        // Decode/Execute
+        // control
+        RegWriteE <= RegWrite;
+        ALUSrcE <= ALUSrc;
+        MemWriteE <= MemWrite; 
+        jumpE <= jump;
+        branchE <= branch;
+        ResultSrcE <= ResultSrc;
+        ALUControlE <= ALUControl;
+        // data
+        ReadAddressE <= instrD[11:7];
+        read1E <= read1;
+        read2E <= read2;
+        pcE <= pcD;
+        immediateE <= immediate;
+        pcNextE <= pcNextD;
+        
+        // Execute/Mem
+        // control
+        RegWriteM <= RegWriteE;
+        MemWriteM <= MemWriteE; 
+        ResultSrcM <= ResultSrcE;
+        // data
+        
+        alu_resultM <= alu_result;
+        WriteDataM <= read2E;
+        ReadAddressM <= ReadAddressE;
+        pcNextM <= pcNextE;
+
+        RegWriteW <= RegWriteM;
+        ResultSrcW <= ResultSrcM;
+        alu_resultW <= alu_resultM;
+        read_dmemW <= read_dmem;
+        pcNextW <= pcNextM;
+        ReadAddressW <= ReadAddressM;
+
+
+
+
+    end
+
+    wire [31:0] pc, pcNext, pcPlus4, pcPlusImm;
     
     Program_Counter pc1 (
         .clk(clk),
         .rst(rst),
         .out(pc),
-        .next(pc_next)
+        .next(pcNext)
     );
     
     Instruction_Memory imem (
         .address(pc),
-        .instruction(instr)
+        .instruction(instrF)
     );
     
     wire [31:0] read1, read2;
-    wire [31:0] rf_write;
+    reg [31:0] read1E, read2E;
+    wire [31:0] rfWrite;
     // rf_write is assigned lower in code
     
     Register_File rfile (
         .clk(clk),
-        .A1(instr[19:15]), //always register 1 when needed
-        .A2(instr[24:20]), //always register 2 when needed
-        .A3(instr[11:7]), //always write register when needed
+        .A1(instrD[19:15]), //always register 1 when needed
+        .A2(instrD[24:20]), //always register 2 when needed
+        .A3(ReadAddressW), //always write register when needed
         .RD1(read1),
         .RD2(read2),
-        .WD3(rf_write),
-        .WEN(RegWrite) //external control signal
+        .WD3(rfWrite),
+        .WEN(RegWriteW) //external control signal
     );
     
     wire [31:0] immediate;
     
     Immediate_Extend imm (
-        .src(instr[31:7]),
+        .src(instrD[31:7]),
         .sel(ImmSrc[2:0]), //external control signal
         .out(immediate)
     );
     
-    assign pc_plus_imm = pc + immediate;
+    assign pcPlusImm = pcE + immediate;
     
-    assign pc_plus4 = pc + 4; //next word 
+    assign pcPlus4 = pc + 4; //next word 
     
-    assign pc_next = PCSrc ? pc_plus_imm : pc_plus4;
+    assign PCSrc = (zero & branchE) | jumpE;
+
+    assign pcNext = PCSrc ? pcPlusImm : pcPlus4;
     
     
     
@@ -78,12 +157,12 @@ module datapath(
     wire [31:0] alu_result;
     wire [31:0] srcB;
     
-    assign srcB = ALUSrc ? immediate : read2; //mux with external control signal
+    assign srcB = ALUSrcE ? immediateE : read2E; //mux with external control signal
     
     
     Arithmetic_Logic_Unit alu (
-        .ALU_Control(ALUControl[2:0]), //external control signal
-        .A(read1), //read1 is always srcA
+        .ALU_Control(ALUControlE[2:0]), //external control signal
+        .A(read1E), //read1 is always srcA
         .B(srcB),
         .Result(alu_result),
         .zero(zero)
@@ -99,7 +178,7 @@ module datapath(
         .RD(read_dmem)
     );
     
-    assign rf_write = (ResultSrc == 2'b1x) ? pc_plus4 : (ResultSrc == 2'b01 ? read_dmem : alu_result); // mux with external control signal
+    assign rfWrite = (ResultSrcW == 2'b1x) ? pcNextW : (ResultSrc == 2'b01 ? read_dmemW : alu_resultW); // mux with external control signal
     
     
     

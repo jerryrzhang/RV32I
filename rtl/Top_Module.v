@@ -24,35 +24,36 @@ module Top_Module(
         input clk, rst
     );
     
-    wire PCSrc, MemWrite, ALUSrc, RegWrite, zero;
+    wire MemWrite, ALUSrc, RegWrite, zero;
     wire [1:0] ResultSrc;
     wire [2:0] ALUControl, ImmSrc;
     wire [31:0] instr;
+    wire branch, jump;
     
     datapath dp (
         .clk(clk),
         .rst(rst),
         .RegWrite(RegWrite),
-        .PCSrc(PCSrc),
         .ResultSrc(ResultSrc),
         .MemWrite(MemWrite),
-        .zero(zero),
-        .instr(instr),
+        .instrD(instr),
         .ALUSrc(ALUSrc),
         .ALUControl(ALUControl),
-        .ImmSrc(ImmSrc)
+        .ImmSrc(ImmSrc),
+        .branch(branch),
+        .jump(jump)
     );
     
     Control_Unit cu (
         .instr(instr),
-        .zero(zero),
-        .PCSrc(PCSrc),
         .ResultSrc(ResultSrc),
         .MemWrite(MemWrite),
         .RegWrite(RegWrite),
         .ALUSrc(ALUSrc),
         .ImmSrc(ImmSrc),
-        .ALUControl(ALUControl)
+        .ALUControl(ALUControl),
+        .branch(branch),
+        .jump(jump)
     );
     
     
