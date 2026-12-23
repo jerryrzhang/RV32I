@@ -55,6 +55,9 @@ module datapath(
     reg [31:0] alu_resultW, read_dmemW, pcNextW;
     reg [4:0] ReadAddressW; //its write address idk why hh calls it read address
 
+
+    reg [4:0] ReadAddress1E, ReadAddress2E;
+
     // Register layers
     
     always @(posedge clk) begin
@@ -89,7 +92,7 @@ module datapath(
         // data
         
         alu_resultM <= alu_result;
-        WriteDataM <= read2E;
+        WriteDataM <= read2Forward;
         ReadAddressM <= ReadAddressE;
         pcNextM <= pcNextE;
 
@@ -100,7 +103,9 @@ module datapath(
         pcNextW <= pcNextM;
         ReadAddressW <= ReadAddressM;
 
-
+        //data forwarding
+        ReadAddress1E <= instrD[19:15];
+        ReadAddress2E <= instrD[24:20];
 
 
     end
@@ -121,7 +126,14 @@ module datapath(
     
     wire [31:0] read1, read2;
     reg [31:0] read1E, read2E;
+    reg [31:0] read1Forward, read2Forward;
     wire [31:0] rfWrite;
+    reg [1:0] forwardControl1, forwardControl2;
+
+    assign read1Forward = (forwardControl1 == 2'b1x) ? alu_resultM : (forwardControl1 == 2'b01 ? rfWrite : read1E); // mux with external control signal
+    assign read2Forward = (forwardControl2 == 2'b1x) ? alu_resultM : (forwardControl2 == 2'b01 ? rfWrite : read2E); // mux with external control signal
+
+
     // rf_write is assigned lower in code
     
     Register_File rfile (
@@ -157,12 +169,12 @@ module datapath(
     wire [31:0] alu_result;
     wire [31:0] srcB;
     
-    assign srcB = ALUSrcE ? immediateE : read2E; //mux with external control signal
+    assign srcB = ALUSrcE ? immediateE : read2Forward; //mux with external control signal
     
     
     Arithmetic_Logic_Unit alu (
         .ALU_Control(ALUControlE[2:0]), //external control signal
-        .A(read1E), //read1 is always srcA
+        .A(read1Forward), //read1 is always srcA
         .B(srcB),
         .Result(alu_result),
         .zero(zero)
@@ -180,6 +192,15 @@ module datapath(
     
     assign rfWrite = (ResultSrcW == 2'b1x) ? pcNextW : (ResultSrc == 2'b01 ? read_dmemW : alu_resultW); // mux with external control signal
     
-    
+    always @(*) begin
+        if (((ReadAddress1E == ReadAddressM) & RegWriteM ) & ReadAddress1E != 5'b0) forwardControl1 = 2'b10;
+        else if (((ReadAddress1E == ReadAddressW) & RegWriteW ) & ReadAddress1E != 5'b0) forwardControl1 = 2'b01;
+        else forwardControl1 = 2'b00;
+
+        if (((ReadAddress2E == ReadAddressM) & RegWriteM ) & ReadAddress2E != 5'b0) forwardControl2 = 2'b10;
+        else if (((ReadAddress2E == ReadAddressW) & RegWriteW ) & ReadAddress2E != 5'b0) forwardControl2 = 2'b01;
+        else forwardControl2 = 2'b00;
+    end
+
     
 endmodule
