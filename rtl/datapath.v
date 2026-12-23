@@ -58,10 +58,13 @@ module datapath(
 
     reg [4:0] ReadAddress1E, ReadAddress2E;
 
-    wire stallF, stallD, flushE;
+    wire stallF, stallD, flushE, flushD;
+    wire lwStall;
 
-    assign {stallF, stallD, flushE} = {3{ResultSrcE[0] && ((instrD[19:15] == ReadAddressE) || (instrD[24:20] == ReadAddressE))}};
-
+    assign lwStall = ResultSrcE[0] && ((instrD[19:15] == ReadAddressE) || (instrD[24:20] == ReadAddressE));
+    assign {stallF, stallD} = {2{lwStall}};
+    assign flushE = PCSrc || lwStall;
+    assign flushD = PCSrc;
 
     // Register layers
     
@@ -69,9 +72,16 @@ module datapath(
 
         // Fetch/Decode
         if (~stallD) begin
-            instrD <= instrF;
-            pcD <= pc;
-            pcNextD <= pcPlus4; //temporary
+            if (flushD) begin
+                instrD <= 32'b0;
+                pcD <= 32'b0;
+                pcNextD <= 32'b0;
+            end
+            else begin
+                instrD <= instrF;
+                pcD <= pc;
+                pcNextD <= pcPlus4; //temporary
+            end
         end
         // Decode/Execute
         if (flushE) begin
@@ -180,7 +190,7 @@ module datapath(
         .out(immediate)
     );
     
-    assign pcPlusImm = pcE + immediate;
+    assign pcPlusImm = pcE + immediateE;
     
     assign pcPlus4 = pc + 4; //next word 
     
