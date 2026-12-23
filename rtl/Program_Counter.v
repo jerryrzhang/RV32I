@@ -21,13 +21,13 @@
 
 
 module Program_Counter(
-        input clk, rst,
+        input clk, rst, en,
         input [31:0] next,
         output reg [31:0] out
     );
     
     always @(posedge clk) begin
         if (rst) out <= 32'b0;
-        else out <= next;
+        else if (en) out <= next;
     end
 endmodule

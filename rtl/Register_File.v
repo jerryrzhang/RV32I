@@ -33,7 +33,7 @@ module Register_File(
     assign RD1 = (A1 != 0) ? registers[A1] : 32'd0; // read register (unless 0)
     assign RD2 = (A2 != 0) ? registers[A2] : 32'd0; // read register (unless 0)
     
-    always @(posedge clk) begin
+    always @(negedge clk) begin
         if (WEN && A3 != 0) registers[A3] <= WD3; // synchronous write register (unless 0)
     end
     

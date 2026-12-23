@@ -24,7 +24,7 @@ module Top_Module(
         input clk, rst
     );
     
-    wire MemWrite, ALUSrc, RegWrite, zero;
+    wire MemWrite, ALUSrc, RegWrite;
     wire [1:0] ResultSrc;
     wire [2:0] ALUControl, ImmSrc;
     wire [31:0] instr;

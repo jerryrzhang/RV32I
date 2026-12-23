@@ -37,7 +37,7 @@ module datapath(
     reg [31:0] pcNextD;
     reg [31:0] instrF;
 
-    reg RegWriteE, ALUSrcE, MemWriteE, PCSrcE, jumpE, branchE;
+    reg RegWriteE, ALUSrcE, MemWriteE, jumpE, branchE;
     reg [4:0] ReadAddressE;
     reg [31:0] pcE, immediateE, pcNextE;
     reg [1:0] ResultSrcE;
@@ -58,32 +58,60 @@ module datapath(
 
     reg [4:0] ReadAddress1E, ReadAddress2E;
 
+    wire stallF, stallD, flushE;
+
+    assign {stallF, stallD, flushE} = {3{ResultSrcE[0] && ((instrD[19:15] == ReadAddressE) || (instrD[24:20] == ReadAddressE))}};
+
+
     // Register layers
     
     always @(posedge clk) begin
 
         // Fetch/Decode
-        instrD <= instrF;
-        pcD <= pc;
-        pcNextD <= pcPlus4; //temporary
-
+        if (~stallD) begin
+            instrD <= instrF;
+            pcD <= pc;
+            pcNextD <= pcPlus4; //temporary
+        end
         // Decode/Execute
+        if (flushE) begin
+            RegWriteE <= 1'b0;
+            ALUSrcE <= 1'b0;
+            MemWriteE <= 1'b0;
+            jumpE <= 1'b0;
+            branchE <= 1'b0;
+
+            ResultSrcE <= 2'b0;
+            ALUControlE <= 3'b0;
+            ReadAddressE <= 5'b0;
+            read1E <= 32'b0;
+            read2E <= 32'b0;
+            pcE <= 32'b0;
+            immediateE <= 32'b0;
+            pcNextE <= 32'b0;
+            ReadAddress1E <= 5'b0;
+            ReadAddress2E <= 5'b0;
+
+        end
+        else begin
         // control
-        RegWriteE <= RegWrite;
-        ALUSrcE <= ALUSrc;
-        MemWriteE <= MemWrite; 
-        jumpE <= jump;
-        branchE <= branch;
-        ResultSrcE <= ResultSrc;
-        ALUControlE <= ALUControl;
-        // data
-        ReadAddressE <= instrD[11:7];
-        read1E <= read1;
-        read2E <= read2;
-        pcE <= pcD;
-        immediateE <= immediate;
-        pcNextE <= pcNextD;
-        
+            RegWriteE <= RegWrite;
+            ALUSrcE <= ALUSrc;
+            MemWriteE <= MemWrite; 
+            jumpE <= jump;
+            branchE <= branch;
+            ResultSrcE <= ResultSrc;
+            ALUControlE <= ALUControl;
+            // data
+            ReadAddressE <= instrD[11:7];
+            read1E <= read1;
+            read2E <= read2;
+            pcE <= pcD;
+            immediateE <= immediate;
+            pcNextE <= pcNextD;
+            ReadAddress1E <= instrD[19:15];
+            ReadAddress2E <= instrD[24:20];
+        end 
         // Execute/Mem
         // control
         RegWriteM <= RegWriteE;
@@ -103,10 +131,6 @@ module datapath(
         pcNextW <= pcNextM;
         ReadAddressW <= ReadAddressM;
 
-        //data forwarding
-        ReadAddress1E <= instrD[19:15];
-        ReadAddress2E <= instrD[24:20];
-
 
     end
 
@@ -115,6 +139,7 @@ module datapath(
     Program_Counter pc1 (
         .clk(clk),
         .rst(rst),
+        .en(~stallF),
         .out(pc),
         .next(pcNext)
     );
@@ -185,12 +210,12 @@ module datapath(
     Data_Memory dmem (
         .clk(clk),
         .A(alu_result[7:2]),
-        .WEN(MemWrite), //external control signal
-        .WD(read2),
+        .WEN(MemWriteM), //external control signal
+        .WD(WriteDataM),
         .RD(read_dmem)
     );
     
-    assign rfWrite = (ResultSrcW == 2'b1x) ? pcNextW : (ResultSrc == 2'b01 ? read_dmemW : alu_resultW); // mux with external control signal
+    assign rfWrite = (ResultSrcW == 2'b1x) ? pcNextW : (ResultSrcW == 2'b01 ? read_dmemW : alu_resultW); // mux with external control signal
     
     always @(*) begin
         if (((ReadAddress1E == ReadAddressM) & RegWriteM ) & ReadAddress1E != 5'b0) forwardControl1 = 2'b10;
