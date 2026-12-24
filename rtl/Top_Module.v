@@ -26,7 +26,8 @@ module Top_Module(
     
     wire MemWrite, ALUSrc, RegWrite;
     wire [1:0] ResultSrc;
-    wire [2:0] ALUControl, ImmSrc;
+    wire [2:0] ImmSrc;
+    wire [3:0] ALUControl;
     wire [31:0] instr;
     wire branch, jump;
     

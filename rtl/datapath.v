@@ -24,7 +24,8 @@ module datapath(
         input clk, rst, 
         input RegWrite, ALUSrc, MemWrite, 
         input [1:0] ResultSrc,
-        input [2:0] ImmSrc, ALUControl,
+        input [2:0] ImmSrc,
+        input [3:0] ALUControl,
         input branch, jump,
         output reg [31:0] instrD
     );
@@ -41,7 +42,7 @@ module datapath(
     reg [4:0] ReadAddressE;
     reg [31:0] pcE, immediateE, pcNextE;
     reg [1:0] ResultSrcE;
-    reg [2:0] ALUControlE;
+    reg [3:0] ALUControlE;
 
     reg [31:0] WriteDataM;
     reg [31:0] alu_resultM;
@@ -92,7 +93,7 @@ module datapath(
             branchE <= 1'b0;
 
             ResultSrcE <= 2'b0;
-            ALUControlE <= 3'b0;
+            ALUControlE <= 4'b0;
             ReadAddressE <= 5'b0;
             read1E <= 32'b0;
             read2E <= 32'b0;
@@ -208,7 +209,7 @@ module datapath(
     
     
     Arithmetic_Logic_Unit alu (
-        .ALU_Control(ALUControlE[2:0]), //external control signal
+        .ALU_Control(ALUControlE), //external control signal
         .A(read1Forward), //read1 is always srcA
         .B(srcB),
         .Result(alu_result),
@@ -219,7 +220,7 @@ module datapath(
     
     Data_Memory dmem (
         .clk(clk),
-        .A(alu_result[7:2]),
+        .A(alu_resultM[7:2]),
         .WEN(MemWriteM), //external control signal
         .WD(WriteDataM),
         .RD(read_dmem)

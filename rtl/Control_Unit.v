@@ -24,7 +24,8 @@ module Control_Unit(
         input [31:0] instr,
         output MemWrite, ALUSrc, RegWrite,
         output [1:0] ResultSrc,
-        output [2:0] ImmSrc, ALUControl,
+        output [2:0] ImmSrc,
+        output [3:0] ALUControl,
         output branch, jump
     );
     
