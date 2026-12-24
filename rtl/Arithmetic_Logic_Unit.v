@@ -24,12 +24,11 @@ module Arithmetic_Logic_Unit(
     input [3:0] ALU_Control,
     input [31:0] A, B,
     output reg [31:0] Result,
-    output zero
+    output zero, slt, sltu
     );
     
     
     wire [31:0] B_math, sum, and_wire, or_wire, xor_wire, sll_wire, srl_wire, sra_wire;
-    wire slt, sltu;
     assign B_math = ALU_Control[0] ? ~B : B; //not B is subtracting
     assign sum = A + B_math + ALU_Control[0]; //carry in ALU Control 0 so if subtracting will add 1
     

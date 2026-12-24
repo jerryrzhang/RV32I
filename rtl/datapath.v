@@ -32,7 +32,7 @@ module datapath(
 
     wire zero;
 
-    wire PCSrc;
+    reg PCSrc;
 
     reg [31:0] pcD;
     reg [31:0] pcNextD;
@@ -41,6 +41,7 @@ module datapath(
     reg RegWriteE, ALUSrcE, MemWriteE, jumpE, branchE;
     reg [4:0] ReadAddressE;
     reg [31:0] pcE, immediateE, pcNextE;
+    reg [2:0] funct3E;
     reg [1:0] ResultSrcE;
     reg [3:0] ALUControlE;
     reg [1:0] ALUSrcAE;
@@ -93,6 +94,7 @@ module datapath(
             MemWriteE <= 1'b0;
             jumpE <= 1'b0;
             branchE <= 1'b0;
+            funct3E <= 3'b0;
 
             ResultSrcE <= 2'b0;
             ALUControlE <= 4'b0;
@@ -116,6 +118,7 @@ module datapath(
             branchE <= branch;
             ResultSrcE <= ResultSrc;
             ALUControlE <= ALUControl;
+            funct3E <= instrD[14:12];
             // data
             ReadAddressE <= instrD[11:7];
             read1E <= read1;
@@ -198,7 +201,21 @@ module datapath(
     
     assign pcPlus4 = pc + 4; //next word 
     
-    assign PCSrc = (zero & branchE) | jumpE;
+    always @(*) begin
+        PCSrc = 1'b0;
+        if (jumpE) PCSrc = 1'b1;
+        else if (branchE) begin
+            case (funct3E)
+                3'b000: PCSrc = zero;
+                3'b001: PCSrc = ~zero;
+                3'b100: PCSrc = slt;
+                3'b101: PCSrc = ~slt;
+                3'b110: PCSrc = sltu;
+                3'b111: PCSrc = ~sltu;
+                default: PCSrc = 1'b0;
+            endcase
+        end
+    end
 
     assign pcNext = PCSrc ? pcPlusImm : pcPlus4;
     
@@ -214,12 +231,16 @@ module datapath(
 
     assign ALUInputA = (ALUSrcAE == 2'b00) ? read1Forward : (ALUSrcAE == 01) ? 32'b0 : pcE;
 
+    wire slt, sltu;
+
     Arithmetic_Logic_Unit alu (
         .ALU_Control(ALUControlE), //external control signal
         .A(ALUInputA), //read1 is always srcA
         .B(srcB),
         .Result(alu_result),
-        .zero(zero)
+        .zero(zero),
+        .slt(slt),
+        .sltu(sltu)
     );
     
     wire [31:0] read_dmem;
