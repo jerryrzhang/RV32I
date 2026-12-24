@@ -25,7 +25,7 @@ module Top_Module(
     );
     
     wire MemWrite, ALUSrc, RegWrite;
-    wire [1:0] ResultSrc;
+    wire [1:0] ResultSrc, ALUSrcA;
     wire [2:0] ImmSrc;
     wire [3:0] ALUControl;
     wire [31:0] instr;
@@ -39,6 +39,7 @@ module Top_Module(
         .MemWrite(MemWrite),
         .instrD(instr),
         .ALUSrc(ALUSrc),
+        .ALUSrcA(ALUSrcA),
         .ALUControl(ALUControl),
         .ImmSrc(ImmSrc),
         .branch(branch),
@@ -51,6 +52,7 @@ module Top_Module(
         .MemWrite(MemWrite),
         .RegWrite(RegWrite),
         .ALUSrc(ALUSrc),
+        .ALUSrcA(ALUSrcA),
         .ImmSrc(ImmSrc),
         .ALUControl(ALUControl),
         .branch(branch),

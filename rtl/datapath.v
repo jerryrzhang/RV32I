@@ -23,7 +23,7 @@
 module datapath(
         input clk, rst, 
         input RegWrite, ALUSrc, MemWrite, 
-        input [1:0] ResultSrc,
+        input [1:0] ResultSrc, ALUSrcA,
         input [2:0] ImmSrc,
         input [3:0] ALUControl,
         input branch, jump,
@@ -43,6 +43,7 @@ module datapath(
     reg [31:0] pcE, immediateE, pcNextE;
     reg [1:0] ResultSrcE;
     reg [3:0] ALUControlE;
+    reg [1:0] ALUSrcAE;
 
     reg [31:0] WriteDataM;
     reg [31:0] alu_resultM;
@@ -88,6 +89,7 @@ module datapath(
         if (flushE) begin
             RegWriteE <= 1'b0;
             ALUSrcE <= 1'b0;
+            ALUSrcAE <= 2'b0;
             MemWriteE <= 1'b0;
             jumpE <= 1'b0;
             branchE <= 1'b0;
@@ -108,6 +110,7 @@ module datapath(
         // control
             RegWriteE <= RegWrite;
             ALUSrcE <= ALUSrc;
+            ALUSrcAE <= ALUSrcA;
             MemWriteE <= MemWrite; 
             jumpE <= jump;
             branchE <= branch;
@@ -207,10 +210,13 @@ module datapath(
     
     assign srcB = ALUSrcE ? immediateE : read2Forward; //mux with external control signal
     
-    
+    wire [31:0] ALUInputA;
+
+    assign ALUInputA = (ALUSrcAE == 2'b00) ? read1Forward : (ALUSrcAE == 01) ? 32'b0 : pcE;
+
     Arithmetic_Logic_Unit alu (
         .ALU_Control(ALUControlE), //external control signal
-        .A(read1Forward), //read1 is always srcA
+        .A(ALUInputA), //read1 is always srcA
         .B(srcB),
         .Result(alu_result),
         .zero(zero)

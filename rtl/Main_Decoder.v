@@ -24,11 +24,11 @@ module Main_Decoder(
     input [6:0] op,
     output reg MemWrite, ALUSrc, RegWrite, Branch, Jump,
     output reg [2:0] ImmSrc,
-    output reg [1:0] ALUOp, ResultSrc
+    output reg [1:0] ALUOp, ResultSrc, ALUSrcA
     );
     
     always @(*) begin
-        ResultSrc = 0; MemWrite = 0; ALUSrc = 0; RegWrite = 0; Branch = 0; ImmSrc = 3'd0; ALUOp = 2'd0; Jump = 0;
+        ResultSrc = 0; MemWrite = 0; ALUSrc = 0; ALUSrcA = 0; RegWrite = 0; Branch = 0; ImmSrc = 3'd0; ALUOp = 2'd0; Jump = 0;
         case(op)
             7'b0110011: begin //R Type  
                 RegWrite = 1;
@@ -60,6 +60,20 @@ module Main_Decoder(
                 ImmSrc = 3'b100;
                 ResultSrc = 2'b10;
                 Jump = 1;
+            end
+            7'b0110111: begin// load upper immediate
+                ImmSrc = 3'b011;
+                RegWrite = 1'b1;
+                ALUOp = 2'b00;
+                ALUSrcA = 2'b01;
+                ALUSrc = 1'b1;
+            end
+            7'b0010111: begin// add upper immediate to pc
+                ImmSrc = 3'b011;
+                RegWrite = 1'b1;
+                ALUOp = 2'b00;
+                ALUSrcA = 2'b10;
+                ALUSrc = 1'b1;
             end
             default: ResultSrc = 0;
         endcase
