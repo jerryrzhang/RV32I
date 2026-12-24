@@ -26,13 +26,13 @@ module datapath(
         input [1:0] ResultSrc, ALUSrcA,
         input [2:0] ImmSrc,
         input [3:0] ALUControl,
-        input branch, jump,
+        input branch, jump, jalr,
         output reg [31:0] instrD
     );
 
     wire zero;
 
-    reg PCSrc;
+    reg PCSrc, jalrE;
 
     reg [31:0] pcD;
     reg [31:0] pcNextD;
@@ -95,6 +95,7 @@ module datapath(
             jumpE <= 1'b0;
             branchE <= 1'b0;
             funct3E <= 3'b0;
+            jalrE <= 0;
 
             ResultSrcE <= 2'b0;
             ALUControlE <= 4'b0;
@@ -119,6 +120,7 @@ module datapath(
             ResultSrcE <= ResultSrc;
             ALUControlE <= ALUControl;
             funct3E <= instrD[14:12];
+            jalrE <= jalr;
             // data
             ReadAddressE <= instrD[11:7];
             read1E <= read1;
@@ -198,6 +200,10 @@ module datapath(
     );
     
     assign pcPlusImm = pcE + immediateE;
+
+    wire [31:0] rPlusImm;
+
+    assign rPlusImm = ALUInputA + immediateE;
     
     assign pcPlus4 = pc + 4; //next word 
     
@@ -217,7 +223,7 @@ module datapath(
         end
     end
 
-    assign pcNext = PCSrc ? pcPlusImm : pcPlus4;
+    assign pcNext = PCSrc ? (jalrE ? {rPlusImm[31:1], 1'b0} : pcPlusImm) : pcPlus4;
     
     
     
