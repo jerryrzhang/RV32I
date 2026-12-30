@@ -50,6 +50,7 @@ module datapath(
     reg [31:0] alu_resultM;
     reg [4:0] ReadAddressM;
     reg [31:0] pcNextM;
+    reg [2:0] funct3M;
     reg RegWriteM, MemWriteM;
     reg [1:0] ResultSrcM;
 
@@ -142,6 +143,7 @@ module datapath(
         WriteDataM <= read2Forward;
         ReadAddressM <= ReadAddressE;
         pcNextM <= pcNextE;
+        funct3M <= funct3E;
 
         RegWriteW <= RegWriteM;
         ResultSrcW <= ResultSrcM;
@@ -249,15 +251,62 @@ module datapath(
         .sltu(sltu)
     );
     
-    wire [31:0] read_dmem;
+    reg [31:0] read_dmem;
+    wire [31:0] read_lw;
+    wire [31:0] read_byte;
+    wire [31:0] read_hw;
     
+    reg [3:0] MemWriteMasked;
+    reg [31:0] WriteDataMasked;
+
+    always @(*) begin
+        MemWriteMasked = 4'b0000; WriteDataMasked = WriteDataM;
+        if (MemWriteM) begin
+            case (funct3M)
+                3'b010: begin // sw
+                    MemWriteMasked = 4'b1111;
+                    WriteDataMasked = WriteDataM;
+                end
+                3'b000: begin // sb
+                    MemWriteMasked[alu_resultM] = 1'b1;
+                    WriteDataMasked = {4{WriteDataM[7:0]}};
+                end
+                3'b001: begin // sw
+                    MemWriteMasked[alu_resultM[1:0]] = 1'b1;
+                    MemWriteMasked[alu_resultM[1:0] + 1] = 1'b1;
+                    WriteDataMasked = {2{WriteDataM[15:0]}};
+                end
+                default: begin
+                    MemWriteMasked = 4'b0000;
+                    WriteDataMasked = WriteDataM;
+                end
+            endcase
+        end
+    end
+
     Data_Memory dmem (
         .clk(clk),
         .A(alu_resultM[7:2]),
-        .WEN(MemWriteM), //external control signal
-        .WD(WriteDataM),
-        .RD(read_dmem)
+        .WEN(MemWriteMasked), 
+        .WD(WriteDataMasked),
+        .RD(read_lw)
     );
+
+    assign read_byte = read_lw >> ((8 * alu_resultM[1:0]));
+    assign read_hw = read_lw >> ((8 * alu_resultM[1:0]));
+
+    always @(*) begin
+        case (funct3M)
+            3'b010: read_dmem = read_lw;
+            3'b000: read_dmem = {{24{read_byte[7]}}, read_byte[7:0]}; // LB
+            3'b100: read_dmem = {24'b0, read_byte[7:0]}; // LBU
+            3'b001: read_dmem = {{16{read_hw[15]}}, read_hw[15:0]}; // LH
+            3'b101: read_dmem = {16'b0, read_hw[15:0]}; // LHU
+            default: read_dmem = read_lw;
+        endcase
+    end
+
+
     
     assign rfWrite = (ResultSrcW == 2'b1x) ? pcNextW : (ResultSrcW == 2'b01 ? read_dmemW : alu_resultW); // mux with external control signal
     

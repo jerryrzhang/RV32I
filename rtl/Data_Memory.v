@@ -25,7 +25,7 @@ module Data_Memory(
         input [5:0] A, // 1 address
         output [31:0] RD, // 1 outputs for read
         input [31:0] WD, // 1 input for write
-        input WEN // write enable
+        input [3:0] WEN // write enable
     );
     
     reg [31:0] mem [63:0]; // 32 size 64 words
@@ -33,7 +33,10 @@ module Data_Memory(
     assign RD = mem[A[5:0]]; // combinationally pull data from address
     
     always @(posedge clk) begin
-        if (WEN) mem[A[5:0]] <= WD;
+        if (WEN[0]) mem[A[5:0]][7:0] <= WD[7:0];
+        if (WEN[1]) mem[A[5:0]][15:8] <= WD[15:8];
+        if (WEN[2]) mem[A[5:0]][23:16] <= WD[23:16];
+        if (WEN[3]) mem[A[5:0]][31:24] <= WD[31:24];
     end
 
 endmodule
