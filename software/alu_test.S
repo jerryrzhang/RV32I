@@ -33,7 +33,7 @@ _start:
     ori   x26, x2, 0x0F0    # 0x000000F4
     andi  x27, x1, 0x0FF    # 0x000000F0
 
-loop:
-    jal  x0, loop
+end:
+    ecall
     nop
     nop

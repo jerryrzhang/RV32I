@@ -33,8 +33,8 @@ tgt3:
 tgt4:
     addi x19, x0, 1         # reached
 
-loop:
-    jal  x0, loop
+end:
+    ecall
     nop
     nop
 

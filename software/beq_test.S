@@ -12,12 +12,12 @@ _start:
     nop
     nop
     addi x5, x0, 0x10
-loop:
-    jal x0, loop
+end:
+    ecall
 dont:
     addi x10, x0, 0x2
-    jal x0, loop
+    jal x0, end
 
 skip:
     addi x5, x0, 0x10
-    jal x0, loop
+    jal x0, end

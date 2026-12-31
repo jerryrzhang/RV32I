@@ -19,7 +19,7 @@ _start:
     nop
     auipc x9, 0xFFFFF       # its PC - 0x1000 (wraps around)
 
-loop:
-    jal   x0, loop
+end:
+    ecall
     nop
     nop

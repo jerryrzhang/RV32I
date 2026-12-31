@@ -54,7 +54,7 @@ _start:
     lhu  t5, 2(s0)           # 000080FF
     add  t6, t5, t5          # 000101FE
 
-loop:
-    jal  x0, loop
+end:
+    ecall
     nop
     nop

@@ -8,7 +8,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, FallingEdge
 from cocotb_tools.runner import get_runner
 
-from unicorn import Uc, UC_ARCH_RISCV, UC_MODE_RISCV32
+from unicorn import Uc, UC_ARCH_RISCV, UC_MODE_RISCV32, UC_HOOK_INTR
 from unicorn.riscv_const import UC_RISCV_REG_X0
 
 
@@ -19,6 +19,11 @@ BUILD_DIR = ROOT / "build" / "sim" / TOP
 CLK_PERIOD_NS = 10
 
 PROGRAMS = sorted(p.stem for p in (ROOT / 'software').glob("*.S"))
+
+def on_intr(uc, intno, user_data):
+    uc.emu_stop()
+
+
 
 
 async def reset(dut, cycles=2):
@@ -47,14 +52,23 @@ async def trace(dut, cycles):
         )
 
 async def run(dut, cycles):
-    for _ in range(cycles):
+    i = 0
+    loop = True
+
+    while loop and i < cycles:
         await FallingEdge(dut.clk)
+        if dut.dp.haltW.value == 1:
+            loop = False
+        i += 1
+
+    return not loop
+    
 
 # cocotb test names must not start with "test_", or pytest will try to run them too.
 @cocotb.test()
 async def load_instruction(dut):
     await reset(dut)
-    steps = 100
+    steps = 1000
     dut._log.info(dut.dp.imem.RAM[0])
 
     prog = os.environ["PROG"]
@@ -63,8 +77,14 @@ async def load_instruction(dut):
     mu = Uc(UC_ARCH_RISCV, UC_MODE_RISCV32)
     mu.mem_map(0x0, 0x2000)
     mu.mem_write(0x0, c_bytes)
+
+    mu.hook_add(UC_HOOK_INTR, on_intr)
+
     mu.emu_start(0x0, 0xFFFFFFFF, count = steps)
-    await run(dut, steps)
+
+    ecall = await run(dut, steps)
+
+    assert ecall == True
 
     mismatches = []
     for i in range(32):

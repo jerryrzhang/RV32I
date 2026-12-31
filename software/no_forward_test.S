@@ -12,5 +12,5 @@ _start:
     addi x2, x0, 3
     BUBBLE
     sub x3, x1, x2
-loop:
-    jal x0, loop
+end:
+    ecall

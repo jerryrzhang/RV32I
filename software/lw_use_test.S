@@ -21,7 +21,7 @@ _start:
     or   t2, s6, s7         # t2 = 0x7C  (needs forward from WB)
     sub  s3, s7, s2         # s3 = 0x67  (no hazard)
 
-loop:
-    jal  x0, loop
+end:
+    ecall
     nop
     nop

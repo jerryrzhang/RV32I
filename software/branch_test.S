@@ -63,7 +63,7 @@ back:
     addi x30, x30, -1       # x30 = 0 at the end
     bne  x30, x0, back      # depends on the instruction right before it
 
-loop:
-    jal  x0, loop
+end:
+    ecall
     nop
     nop

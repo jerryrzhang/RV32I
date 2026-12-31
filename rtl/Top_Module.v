@@ -29,7 +29,7 @@ module Top_Module(
     wire [2:0] ImmSrc;
     wire [3:0] ALUControl;
     wire [31:0] instr;
-    wire branch, jump, jalr;
+    wire branch, jump, jalr, halt;
     
     datapath dp (
         .clk(clk),
@@ -44,7 +44,8 @@ module Top_Module(
         .ImmSrc(ImmSrc),
         .branch(branch),
         .jump(jump),
-        .jalr(jalr)
+        .jalr(jalr),
+        .halt(halt)
     );
     
     Control_Unit cu (
@@ -58,7 +59,8 @@ module Top_Module(
         .ALUControl(ALUControl),
         .branch(branch),
         .jump(jump),
-        .jalr(jalr)
+        .jalr(jalr),
+        .halt(halt)
     );
     
     

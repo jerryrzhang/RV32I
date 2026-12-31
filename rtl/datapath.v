@@ -26,11 +26,13 @@ module datapath(
         input [1:0] ResultSrc, ALUSrcA,
         input [2:0] ImmSrc,
         input [3:0] ALUControl,
-        input branch, jump, jalr,
+        input branch, jump, jalr, halt,
         output reg [31:0] instrD
     );
 
     wire zero;
+
+    reg haltE, haltM, haltW;
 
     reg PCSrc, jalrE;
 
@@ -97,6 +99,7 @@ module datapath(
             branchE <= 1'b0;
             funct3E <= 3'b0;
             jalrE <= 0;
+            haltE <= 0;
 
             ResultSrcE <= 2'b0;
             ALUControlE <= 4'b0;
@@ -122,6 +125,7 @@ module datapath(
             ALUControlE <= ALUControl;
             funct3E <= instrD[14:12];
             jalrE <= jalr;
+            haltE <= halt;
             // data
             ReadAddressE <= instrD[11:7];
             read1E <= read1;
@@ -137,6 +141,7 @@ module datapath(
         RegWriteM <= RegWriteE;
         MemWriteM <= MemWriteE; 
         ResultSrcM <= ResultSrcE;
+        haltM <= haltE;
         // data
         
         alu_resultM <= alu_result;
@@ -145,6 +150,7 @@ module datapath(
         pcNextM <= pcNextE;
         funct3M <= funct3E;
 
+        haltW <= haltM;
         RegWriteW <= RegWriteM;
         ResultSrcW <= ResultSrcM;
         alu_resultW <= alu_resultM;
@@ -225,7 +231,7 @@ module datapath(
         end
     end
 
-    assign pcNext = PCSrc ? (jalrE ? {rPlusImm[31:1], 1'b0} : pcPlusImm) : pcPlus4;
+    assign pcNext = (PCSrc ? (jalrE ? {rPlusImm[31:1], 1'b0} : pcPlusImm) : (halt ? pc :pcPlus4));
     
     
     
@@ -268,10 +274,10 @@ module datapath(
                     WriteDataMasked = WriteDataM;
                 end
                 3'b000: begin // sb
-                    MemWriteMasked[alu_resultM] = 1'b1;
+                    MemWriteMasked[alu_resultM[1:0]] = 1'b1;
                     WriteDataMasked = {4{WriteDataM[7:0]}};
                 end
-                3'b001: begin // sw
+                3'b001: begin // sh
                     MemWriteMasked[alu_resultM[1:0]] = 1'b1;
                     MemWriteMasked[alu_resultM[1:0] + 1] = 1'b1;
                     WriteDataMasked = {2{WriteDataM[15:0]}};

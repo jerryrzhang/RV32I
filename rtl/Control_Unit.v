@@ -26,7 +26,7 @@ module Control_Unit(
         output [1:0] ResultSrc, ALUSrcA,
         output [2:0] ImmSrc,
         output [3:0] ALUControl,
-        output branch, jump, jalr
+        output branch, jump, jalr, halt
     );
     
     wire [1:0] ALUOp;
@@ -42,7 +42,8 @@ module Control_Unit(
         .Jump(jump),
         .ImmSrc(ImmSrc),
         .ALUOp(ALUOp),
-        .jalr(jalr)
+        .jalr(jalr),
+        .halt(halt)
     );
         
     ALU_Decoder ad (
