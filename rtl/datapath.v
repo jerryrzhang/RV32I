@@ -292,7 +292,7 @@ module datapath(
 
     Data_Memory dmem (
         .clk(clk),
-        .A(alu_resultM[7:2]),
+        .A(alu_resultM[11:2]),
         .WEN(MemWriteMasked), 
         .WD(WriteDataMasked),
         .RD(read_lw)

@@ -2,7 +2,7 @@
     .section .text
     .globl _start
 _start:
-    addi s5, x0, 0x400      # base address (clear of code in Unicorn)
+    lui  s5, 1              # base address 0x1000 (DMEM)
     addi s4, x0, 0x6C       # value to store
     addi t3, x0, 0x0F
     addi s6, x0, 0x30
@@ -11,7 +11,7 @@ _start:
     nop
     nop
     nop
-    sw   s4, 40(s5)         # mem[0x428] = 0x6C
+    sw   s4, 40(s5)         # mem[0x1028] = 0x6C
     nop
     nop
     nop

@@ -3,16 +3,16 @@
     .section .text
     .globl _start
 _start:
-    addi s0, x0, 0x400       # base address
+    lui  s0, 1               # base address 0x1000 (DMEM)
     lui  t0, 0x80FF8
     addi t0, t0, -255        # t0 = 0x80FF7F01
     lui  t1, 0x12345
     addi t1, t1, 0x6AB       # t1 = 0x123456AB (low byte AB, low half 56AB)
-    sw   t0, 0(s0)           # 0x400: load source
-    sw   t0, 4(s0)           # 0x404: SB target
-    sw   t0, 8(s0)           # 0x408: SB target
-    sw   t0, 12(s0)          # 0x40C: SH target
-    sw   t0, 16(s0)          # 0x410: SH target
+    sw   t0, 0(s0)           # 0x1000: load source
+    sw   t0, 4(s0)           # 0x1004: SB target
+    sw   t0, 8(s0)           # 0x1008: SB target
+    sw   t0, 12(s0)          # 0x100C: SH target
+    sw   t0, 16(s0)          # 0x1010: SH target
 
 # --- loads: every lane, signed and unsigned ---
     lb   a0, 0(s0)           # 00000001
@@ -28,15 +28,15 @@ _start:
     lhu  s4, 2(s0)           # 000080FF
 
 # --- stores: each followed straight away by a load of the same word ---
-    sb   t1, 4(s0)           # 0x404 lane 0
-    sb   t1, 6(s0)           # 0x404 lane 2
+    sb   t1, 4(s0)           # 0x1004 lane 0
+    sb   t1, 6(s0)           # 0x1004 lane 2
     lw   s5, 4(s0)           # 80AB7FAB
-    sb   t1, 9(s0)           # 0x408 lane 1
-    sb   t1, 11(s0)          # 0x408 lane 3
+    sb   t1, 9(s0)           # 0x1008 lane 1
+    sb   t1, 11(s0)          # 0x1008 lane 3
     lw   s6, 8(s0)           # ABFFAB01
-    sh   t1, 12(s0)          # 0x40C low half
+    sh   t1, 12(s0)          # 0x100C low half
     lw   s7, 12(s0)          # 80FF56AB
-    sh   t1, 18(s0)          # 0x410 high half
+    sh   t1, 18(s0)          # 0x1010 high half
     lw   s8, 16(s0)          # 56AB7F01
 
 # --- sub-word load of sub-word-stored data ---
@@ -45,7 +45,7 @@ _start:
 
 # --- store data forwarded from the previous instruction ---
     addi t2, x0, 0x5C
-    sb   t2, 13(s0)          # 0x40C lane 1
+    sb   t2, 13(s0)          # 0x100C lane 1
     lw   s11, 12(s0)         # 80FF5CAB
 
 # --- load-use: the extended value must be what gets forwarded ---

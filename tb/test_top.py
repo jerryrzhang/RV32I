@@ -18,12 +18,17 @@ PROG = "test"
 BUILD_DIR = ROOT / "build" / "sim" / TOP
 CLK_PERIOD_NS = 10
 
+SW_OUT = ROOT / "build" / "sw"        # own programs, built by make compile_bulk
+RV_OUT = ROOT / "build" / "rv32ui"    # riscv-tests, built by make rv32ui
+DMEM_BASE = 0x1000                    # must match DMEM in software/link.ld
+
 PROGRAMS = sorted(p.stem for p in (ROOT / 'software').glob("*.S"))
+# The Makefile decides which rv32ui tests exist (and which are skipped), so
+# take whatever it built. ".imem.mem" -> strip twice to get the bare name.
+RV32UI = sorted(Path(p.stem).stem for p in RV_OUT.glob("*.imem.mem"))
 
 def on_intr(uc, intno, user_data):
     uc.emu_stop()
-
-
 
 
 async def reset(dut, cycles=2):
@@ -72,11 +77,12 @@ async def load_instruction(dut):
     dut._log.info(dut.dp.imem.RAM[0])
 
     prog = os.environ["PROG"]
+    test_dir = Path(os.environ["TEST_DIR"])
 
-    c_bytes = (BUILD_DIR / prog / 'imem.bin').read_bytes()
     mu = Uc(UC_ARCH_RISCV, UC_MODE_RISCV32)
     mu.mem_map(0x0, 0x2000)
-    mu.mem_write(0x0, c_bytes)
+    mu.mem_write(0x0, (test_dir / 'imem.bin').read_bytes())
+    mu.mem_write(DMEM_BASE, (test_dir / 'dmem.bin').read_bytes())  # empty unless the program has .data
 
     mu.hook_add(UC_HOOK_INTR, on_intr)
 
@@ -95,25 +101,79 @@ async def load_instruction(dut):
 
     assert not mismatches, f"{prog}: {len(mismatches)} register(s) differ\n" + "\n".join(mismatches)
 
-# pytest entry point: builds the RTL with Verilator, then runs the cocotb tests above.
-@pytest.mark.parametrize('prog', PROGRAMS)
-def test_top_runner(prog):
-    # prog is the name of the file
-    os.makedirs(BUILD_DIR / prog, exist_ok=True)
-    shutil.copy(ROOT / 'build' / 'sw' / (prog + '.mem'), BUILD_DIR / prog / 'imem.mem')
-    shutil.copy(ROOT / 'build' / 'sw' / (prog + '.bin'), BUILD_DIR / prog / 'imem.bin')
 
-    waves = os.getenv("WAVES") == "1"
-    runner = get_runner("verilator")
-    runner.build(
+# riscv-tests: self-checking. Each case puts its number in gp (x3) and jumps
+# to fail on a wrong result. At the ECALL: gp == 1 pass, else gp >> 1 = case.
+@cocotb.test()
+async def rv32ui_check(dut):
+    await reset(dut)
+    name = os.environ["PROG"]
+    max_cycles = 20000      # largest test (ld_st) is ~935 instructions + stalls
+
+    halted = await run(dut, max_cycles)
+    assert halted, f"{name}: no ECALL within {max_cycles} cycles"
+
+    gp = dut.dp.rfile.registers[3].value.to_unsigned()
+    assert gp == 1, (
+        f"{name}: failed test case {gp >> 1} (gp={gp:#x}). "
+        f"Look for 'TEST_...( {gp >> 1},' in third_party/riscv-tests/isa/rv64ui/{name}.S "
+        f"and the code in build/rv32ui/{name}.dump"
+    )
+
+
+# ---------------------------------------------------------------------------
+# pytest entry points: build the RTL with Verilator once, then run one cocotb
+# test per program in its own directory (holding that program's .mem files).
+# ---------------------------------------------------------------------------
+WAVES = os.getenv("WAVES") == "1"
+
+
+@pytest.fixture(scope="session")
+def runner():
+    # session scope: built once per pytest run, shared by every test below.
+    r = get_runner("verilator")
+    r.build(
         sources=sorted((ROOT / "rtl").glob("*.v")) + sorted((ROOT / "rtl").glob("*.sv")),
         hdl_toplevel=TOP,
-        # parameters={"DIV_BITS": 4},
         build_dir=BUILD_DIR,
-        waves=waves,
-        always=True,    
+        waves=WAVES,
+        always=True,
     )
-    runner.test(hdl_toplevel=TOP, test_module=Path(__file__).stem, waves=waves, test_dir= BUILD_DIR / prog, extra_env={"PROG":prog})
+    return r
+
+
+def run_program(runner, out_dir, name, testcase, kind):
+    """Copy one program's memory images into its own test dir and simulate it.
+
+    $readmemh in the RTL opens imem.mem / dmem.mem relative to the simulator's
+    working directory, which is test_dir.
+    """
+    test_dir = BUILD_DIR / kind / name
+    os.makedirs(test_dir, exist_ok=True)
+    for src, dst in [("imem.mem", "imem.mem"), ("dmem.mem", "dmem.mem"),
+                     ("imem.bin", "imem.bin"), ("dmem.bin", "dmem.bin")]:
+        shutil.copy(out_dir / f"{name}.{src}", test_dir / dst)
+
+    runner.test(
+        hdl_toplevel=TOP,
+        test_module=Path(__file__).stem,
+        testcase=testcase,          # run only this cocotb test, not every one in the file
+        waves=WAVES,
+        test_dir=test_dir,
+        extra_env={"PROG": name, "TEST_DIR": str(test_dir)},
+    )
+
+
+# Own programs: compared register-by-register against Unicorn.
+@pytest.mark.parametrize('prog', PROGRAMS)
+def test_program(runner, prog):
+    run_program(runner, SW_OUT, prog, "load_instruction", "sw")
+
+
+# riscv-tests rv32ui: pass/fail read from gp.
+@pytest.mark.parametrize('name', RV32UI)
+def test_rv32ui(runner, name):
+    run_program(runner, RV_OUT, name, "rv32ui_check", "rv32ui")
 
 
 # if __name__ == "__main__":

@@ -25,12 +25,12 @@ module Instruction_Memory(
     output [31:0] instruction
     );
     
-    reg [31:0] RAM [63:0]; //init instruction memory
+    reg [31:0] RAM [1023:0]; //init instruction memory
     
     initial begin
         $readmemh("imem.mem", RAM);
     end
     
-    assign instruction = RAM[address[7:2]]; // combinationally pull data from address
+    assign instruction = RAM[address[11:2]]; // combinationally pull data from address
     
 endmodule
